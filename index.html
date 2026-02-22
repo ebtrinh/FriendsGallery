@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Friend Gallery</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .header {
+            padding: 2rem;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, #e94560, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #aaa;
+            font-size: 1rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #e94560, #ff6b6b);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .gallery {
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .photo-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .photo-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            border-color: rgba(233, 69, 96, 0.5);
+        }
+
+        .photo-card img {
+            width: 100%;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+            cursor: pointer;
+        }
+
+        .photo-card .caption {
+            padding: 1rem;
+            font-size: 0.95rem;
+            color: #ddd;
+            min-height: 3rem;
+        }
+
+        .photo-card .meta {
+            padding: 0 1rem 1rem;
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        /* Upload Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1a1a2e;
+            padding: 2rem;
+            border-radius: 20px;
+            width: 90%;
+            max-width: 500px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-content h2 {
+            margin-bottom: 1.5rem;
+            color: #e94560;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #aaa;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 1rem;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-input-wrapper:hover {
+            border-color: #e94560;
+            background: rgba(233, 69, 96, 0.1);
+        }
+
+        .file-input-wrapper input {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-input-wrapper .icon {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .preview-img {
+            max-width: 100%;
+            max-height: 200px;
+            border-radius: 10px;
+            margin-top: 1rem;
+            display: none;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .modal-buttons .btn {
+            flex: 1;
+        }
+
+        /* Lightbox */
+        .lightbox {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .lightbox.active {
+            display: flex;
+        }
+
+        .lightbox img {
+            max-width: 90%;
+            max-height: 80%;
+            object-fit: contain;
+            border-radius: 10px;
+        }
+
+        .lightbox .caption {
+            margin-top: 1rem;
+            font-size: 1.2rem;
+            color: #ddd;
+            text-align: center;
+            padding: 0 2rem;
+        }
+
+        .lightbox .close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            font-size: 2rem;
+            color: white;
+            cursor: pointer;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+        }
+
+        /* Share Modal */
+        .share-link {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .share-link input {
+            flex: 1;
+            padding: 0.75rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        /* Loading state */
+        .loading {
+            text-align: center;
+            padding: 4rem;
+            color: #888;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #e94560;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Progress bar */
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-top: 1rem;
+            overflow: hidden;
+            display: none;
+        }
+
+        .progress-bar.active {
+            display: block;
+        }
+
+        .progress-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #e94560, #ff6b6b);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #888;
+        }
+
+        .empty-state .icon {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            color: #aaa;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1a1a2e;
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 3000;
+            transition: transform 0.3s ease;
+        }
+
+        .toast.active {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success {
+            border-color: #4ade80;
+        }
+
+        .toast.error {
+            border-color: #f87171;
+        }
+
+        @media (max-width: 600px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .gallery {
+                padding: 1rem;
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                flex-direction: column;
+                padding: 0 1rem;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>Friend Gallery</h1>
+        <p>Share photos with your friends</p>
+        <div class="controls">
+            <button class="btn btn-primary" onclick="openUploadModal()">Upload Photo</button>
+            <button class="btn btn-secondary" onclick="openShareModal()">Share Gallery</button>
+        </div>
+    </div>
+
+    <div class="gallery" id="gallery">
+        <div class="loading">
+            <div class="spinner"></div>
+            <p>Loading photos...</p>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal" id="uploadModal">
+        <div class="modal-content">
+            <h2>Upload Photo</h2>
+            <form id="uploadForm">
+                <div class="form-group">
+                    <label>Choose Photo</label>
+                    <div class="file-input-wrapper" id="dropZone">
+                        <div class="icon">📷</div>
+                        <span>Click or drag photo here</span>
+                        <input type="file" id="photoInput" accept="image/*" required>
+                    </div>
+                    <img class="preview-img" id="previewImg">
+                </div>
+                <div class="form-group">
+                    <label for="caption">Caption</label>
+                    <textarea id="caption" placeholder="What's this photo about?"></textarea>
+                </div>
+                <div class="progress-bar" id="progressBar">
+                    <div class="fill" id="progressFill"></div>
+                </div>
+                <div class="modal-buttons">
+                    <button type="button" class="btn btn-secondary" onclick="closeUploadModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="uploadBtn">Upload</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Share Modal -->
+    <div class="modal" id="shareModal">
+        <div class="modal-content">
+            <h2>Share Your Gallery</h2>
+            <p style="color: #aaa; margin-bottom: 1rem;">Share this link with your friends so they can view and add photos:</p>
+            <div class="share-link">
+                <input type="text" id="shareLink" readonly>
+                <button class="btn btn-primary" onclick="copyShareLink()">Copy</button>
+            </div>
+            <div class="modal-buttons" style="margin-top: 2rem;">
+                <button class="btn btn-secondary" onclick="closeShareModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightbox -->
+    <div class="lightbox" id="lightbox">
+        <div class="close" onclick="closeLightbox()">×</div>
+        <img id="lightboxImg" src="">
+        <div class="caption" id="lightboxCaption"></div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const API_BASE = 'https://docs.putput.io/api/v1';
+        let galleryToken = null;
+        let photos = [];
+        let sharedCaptions = {};
+        let captionsFileId = null;
+
+        // Initialize
+        async function init() {
+            // Check URL for shared gallery token
+            const params = new URLSearchParams(window.location.search);
+            const sharedToken = params.get('gallery');
+
+            if (sharedToken) {
+                galleryToken = sharedToken;
+                localStorage.setItem('galleryToken', sharedToken);
+            } else {
+                galleryToken = localStorage.getItem('galleryToken');
+            }
+
+            if (!galleryToken) {
+                // Create new guest token
+                await createGuestToken();
+            }
+
+            await loadCaptions();
+            await loadPhotos();
+        }
+
+        async function loadCaptions() {
+            if (!galleryToken) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/files`, {
+                    headers: {
+                        'Authorization': `Bearer ${galleryToken}`
+                    }
+                });
+
+                if (!response.ok) return;
+
+                const data = await response.json();
+                const files = data.files || [];
+
+                // Find the captions.json file
+                const captionsFile = files.find(f => f.original_name === 'captions.json');
+
+                if (captionsFile) {
+                    captionsFileId = captionsFile.id;
+                    const captionsResponse = await fetch(captionsFile.public_url);
+                    if (captionsResponse.ok) {
+                        sharedCaptions = await captionsResponse.json();
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load captions:', error);
+            }
+        }
+
+        async function saveCaptions() {
+            if (!galleryToken) return;
+
+            try {
+                // Delete old captions file if exists
+                if (captionsFileId) {
+                    await fetch(`${API_BASE}/files/${captionsFileId}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Authorization': `Bearer ${galleryToken}`
+                        }
+                    });
+                }
+
+                // Create new captions file
+                const captionsJson = JSON.stringify(sharedCaptions);
+                const blob = new Blob([captionsJson], { type: 'application/json' });
+
+                // Step 1: Presign
+                const presignResponse = await fetch(`${API_BASE}/upload/presign`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${galleryToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        filename: 'captions.json',
+                        content_type: 'application/json',
+                        size_bytes: blob.size
+                    })
+                });
+
+                if (!presignResponse.ok) return;
+
+                const presignData = await presignResponse.json();
+
+                // Step 2: Upload
+                await fetch(presignData.presigned_url, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: blob
+                });
+
+                // Step 3: Confirm
+                const confirmResponse = await fetch(`${API_BASE}/upload/confirm`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${galleryToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        upload_id: presignData.upload_id
+                    })
+                });
+
+                if (confirmResponse.ok) {
+                    const data = await confirmResponse.json();
+                    captionsFileId = data.file.id;
+                }
+            } catch (error) {
+                console.error('Failed to save captions:', error);
+            }
+        }
+
+        async function createGuestToken() {
+            try {
+                const response = await fetch(`${API_BASE}/auth/guest`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                galleryToken = data.token;
+                localStorage.setItem('galleryToken', galleryToken);
+                showToast('New gallery created!', 'success');
+            } catch (error) {
+                console.error('Failed to create token:', error);
+                showToast('Failed to initialize gallery', 'error');
+            }
+        }
+
+        async function loadPhotos() {
+            const gallery = document.getElementById('gallery');
+
+            if (!galleryToken) {
+                gallery.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📷</div>
+                        <h3>Gallery not initialized</h3>
+                        <p>Please refresh the page</p>
+                    </div>
+                `;
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/files`, {
+                    headers: {
+                        'Authorization': `Bearer ${galleryToken}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load photos');
+                }
+
+                const data = await response.json();
+                photos = data.files || [];
+                renderGallery(photos, sharedCaptions);
+            } catch (error) {
+                console.error('Failed to load photos:', error);
+                gallery.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📷</div>
+                        <h3>No photos yet</h3>
+                        <p>Upload the first photo to get started!</p>
+                    </div>
+                `;
+            }
+        }
+
+        function renderGallery(photos, captions) {
+            const gallery = document.getElementById('gallery');
+
+            if (photos.length === 0) {
+                gallery.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📷</div>
+                        <h3>No photos yet</h3>
+                        <p>Upload the first photo to get started!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Filter to only show images
+            const imagePhotos = photos.filter(p =>
+                p.content_type && p.content_type.startsWith('image/')
+            );
+
+            if (imagePhotos.length === 0) {
+                gallery.innerHTML = `
+                    <div class="empty-state">
+                        <div class="icon">📷</div>
+                        <h3>No photos yet</h3>
+                        <p>Upload the first photo to get started!</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Store for lightbox
+            displayedPhotos = imagePhotos.map(photo => ({
+                url: photo.public_url,
+                caption: captions[photo.id] || ''
+            }));
+
+            gallery.innerHTML = imagePhotos.map((photo, index) => {
+                const caption = captions[photo.id] || '';
+                const date = new Date(photo.created_at).toLocaleDateString();
+                const safeCaption = caption.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                return `
+                    <div class="photo-card">
+                        <img src="${photo.public_url}" alt="${safeCaption}"
+                             data-index="${index}"
+                             onclick="openLightboxByIndex(${index})">
+                        <div class="caption">${safeCaption || 'No caption'}</div>
+                        <div class="meta">${date}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Upload functionality
+        function openUploadModal() {
+            document.getElementById('uploadModal').classList.add('active');
+            document.getElementById('uploadForm').reset();
+            document.getElementById('previewImg').style.display = 'none';
+            document.getElementById('progressBar').classList.remove('active');
+        }
+
+        function closeUploadModal() {
+            document.getElementById('uploadModal').classList.remove('active');
+        }
+
+        // Preview image
+        document.getElementById('photoInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('previewImg');
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Drag and drop
+        const dropZone = document.getElementById('dropZone');
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = '#e94560';
+            dropZone.style.background = 'rgba(233, 69, 96, 0.1)';
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.style.borderColor = '';
+            dropZone.style.background = '';
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.style.borderColor = '';
+            dropZone.style.background = '';
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                document.getElementById('photoInput').files = e.dataTransfer.files;
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('previewImg');
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Upload form submission
+        document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const fileInput = document.getElementById('photoInput');
+            const captionInput = document.getElementById('caption');
+            const file = fileInput.files[0];
+            const caption = captionInput.value;
+
+            if (!file) {
+                showToast('Please select a photo', 'error');
+                return;
+            }
+
+            const uploadBtn = document.getElementById('uploadBtn');
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = 'Uploading...';
+            progressBar.classList.add('active');
+            progressFill.style.width = '10%';
+
+            try {
+                // Step 1: Get presigned URL
+                const presignResponse = await fetch(`${API_BASE}/upload/presign`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${galleryToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        filename: file.name,
+                        content_type: file.type,
+                        size_bytes: file.size
+                    })
+                });
+
+                if (!presignResponse.ok) {
+                    throw new Error('Failed to get upload URL');
+                }
+
+                const presignData = await presignResponse.json();
+                progressFill.style.width = '30%';
+
+                // Step 2: Upload to presigned URL
+                const uploadResponse = await fetch(presignData.presigned_url, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': file.type
+                    },
+                    body: file
+                });
+
+                if (!uploadResponse.ok) {
+                    throw new Error('Failed to upload file');
+                }
+
+                progressFill.style.width = '70%';
+
+                // Step 3: Confirm upload
+                const confirmResponse = await fetch(`${API_BASE}/upload/confirm`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${galleryToken}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        upload_id: presignData.upload_id
+                    })
+                });
+
+                if (!confirmResponse.ok) {
+                    throw new Error('Failed to confirm upload');
+                }
+
+                const confirmData = await confirmResponse.json();
+                progressFill.style.width = '90%';
+
+                // Save caption to shared captions
+                if (caption) {
+                    sharedCaptions[confirmData.file.id] = caption;
+                    await saveCaptions();
+                }
+                progressFill.style.width = '100%';
+
+                showToast('Photo uploaded!', 'success');
+                closeUploadModal();
+                await loadPhotos();
+
+            } catch (error) {
+                console.error('Upload failed:', error);
+                showToast('Upload failed: ' + error.message, 'error');
+            } finally {
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Upload';
+                progressBar.classList.remove('active');
+            }
+        });
+
+        // Share functionality
+        function openShareModal() {
+            document.getElementById('shareModal').classList.add('active');
+            const shareUrl = `${window.location.origin}${window.location.pathname}?gallery=${galleryToken}`;
+            document.getElementById('shareLink').value = shareUrl;
+        }
+
+        function closeShareModal() {
+            document.getElementById('shareModal').classList.remove('active');
+        }
+
+        function copyShareLink() {
+            const input = document.getElementById('shareLink');
+            input.select();
+            document.execCommand('copy');
+            showToast('Link copied!', 'success');
+        }
+
+        // Lightbox
+        let displayedPhotos = [];
+
+        function openLightboxByIndex(index) {
+            if (displayedPhotos[index]) {
+                const photo = displayedPhotos[index];
+                document.getElementById('lightboxImg').src = photo.url;
+                document.getElementById('lightboxCaption').textContent = photo.caption || '';
+                document.getElementById('lightbox').classList.add('active');
+            }
+        }
+
+        function openLightbox(url, caption) {
+            document.getElementById('lightboxImg').src = url;
+            document.getElementById('lightboxCaption').textContent = caption || '';
+            document.getElementById('lightbox').classList.add('active');
+        }
+
+        function closeLightbox() {
+            document.getElementById('lightbox').classList.remove('active');
+        }
+
+        // Close lightbox on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeLightbox();
+                closeUploadModal();
+                closeShareModal();
+            }
+        });
+
+        // Click outside to close
+        document.getElementById('lightbox').addEventListener('click', (e) => {
+            if (e.target.id === 'lightbox') {
+                closeLightbox();
+            }
+        });
+
+        document.getElementById('uploadModal').addEventListener('click', (e) => {
+            if (e.target.id === 'uploadModal') {
+                closeUploadModal();
+            }
+        });
+
+        document.getElementById('shareModal').addEventListener('click', (e) => {
+            if (e.target.id === 'shareModal') {
+                closeShareModal();
+            }
+        });
+
+        // Toast notification
+        function showToast(message, type = '') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast active ' + type;
+            setTimeout(() => {
+                toast.classList.remove('active');
+            }, 3000);
+        }
+
+        // Initialize on load
+        init();
+    </script>
+</body>
+</html>
